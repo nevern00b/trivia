@@ -42,6 +42,7 @@
       <div class="kicker" id="qKicker"></div>
       <div id="timer"></div>
       <div class="question" id="qText"></div>
+      <p class="kicker" id="needHint" style="margin:-8px 0 12px"></p>
       <form id="answerForm">
         <input id="answer" type="text" maxlength="200" autocomplete="off" autocapitalize="off" placeholder="Type your answer">
         <div style="height:10px"></div>
@@ -178,6 +179,8 @@
         show('question');
         $('#qKicker').textContent = kicker;
         $('#qText').textContent = st.question;
+        $('#answer').placeholder = st.need > 1 ? `Name ${st.need}, separated by commas` : 'Type your answer';
+        $('#needHint').textContent = st.need > 1 ? `Name ${st.need}! Separate them with commas.` : '';
         $('#answer').disabled = st.msLeft <= 0; $('#lockBtn').disabled = st.msLeft <= 0;
         timer.set(st.msLeft, st.seconds);
         if (wasHidden) setTimeout(() => $('#answer').focus(), 50);

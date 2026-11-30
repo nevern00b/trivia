@@ -82,7 +82,7 @@
       } else if (['question', 'closed', 'reveal'].includes(st.phase)) {
         show('t-q');
         $('#kicker').textContent = `${st.roundTitle} · Question ${st.questionNumber} of ${st.questionCount}`;
-        $('#q').textContent = st.question;
+        $('#q').textContent = st.question + (st.need > 1 ? ` (Name ${st.need})` : '');
         $('#tvTimer').classList.toggle('hidden', st.phase !== 'question');
         if (st.phase === 'question') timer.set(st.msLeft, st.seconds); else timer.stop();
         $('#status').textContent = st.phase === 'question' ? `${st.answeredCount} of ${st.playerCount} locked in` : st.phase === 'closed' ? "Time's up! Pencils down." : '';

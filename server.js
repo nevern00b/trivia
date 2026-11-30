@@ -76,15 +76,69 @@ function lev(a, b) {
       d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
 }
-function autoMark(text, answer) {
-  const t = norm(text);
-  if (!t) return false;
-  return String(answer || '').split('|').map(norm).filter(Boolean).some((a) => {
-    if (a === t) return true;
-    if (a.replace(/ /g, '') === t.replace(/ /g, '')) return true;
-    const allowed = a.length >= 9 ? 2 : a.length >= 5 ? 1 : 0; // forgive small typos
-    return lev(a, t) <= allowed;
+// An answer is either "Option A|Option B" (any one of them is right)
+// or "2: A|B|C|D" (a "name 2 of these" question: they must give 2 different ones).
+function parseAnswer(answer) {
+  const m = String(answer || '').match(/^\s*(\d+)\s*:\s*([\s\S]*)$/);
+  const need = m ? Math.max(1, Number(m[1])) : 1;
+  const options = (m ? m[2] : String(answer || '')).split('|').map((x) => x.trim()).filter(Boolean);
+  return { need, options, multi: !!m };
+}
+// Fuzzy matching, so the host doesn't have to list every way people might write an answer.
+const NUMBERS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+function canon(s) {
+  return norm(s).split(' ').filter(Boolean).map((w) => {
+    const n = NUMBERS.indexOf(w);
+    if (n >= 0) return String(n);                       // "five" = "5"
+    if (/ies$/.test(w) && w.length > 4) return w.slice(0, -3) + 'y'; // "candies" = "candy"
+    if (/[^s]s$/.test(w) && w.length > 3) return w.slice(0, -1);     // "hot dogs" = "hot dog"
+    return w;
   });
+}
+const squash = (words) => words.join('');
+function closeEnough(a, b) {
+  const allowed = a.length >= 9 ? 2 : a.length >= 5 ? 1 : 0; // forgive small typos
+  return lev(a, b) <= allowed;
+}
+// 'exact', 'close' (fuzzy match the host may want to glance at), or false
+function matches(text, option) {
+  const g = canon(text), o = canon(option);
+  if (!g.length || !o.length) return false;
+  if (squash(g) === squash(o)) return 'exact';
+  if (closeEnough(squash(o), squash(g))) return 'close';                 // typos, spacing
+  const inG = (w) => g.some((x) => x === w || (w.length >= 5 && closeEnough(w, x)));
+  const inO = (w) => o.some((x) => x === w || (w.length >= 5 && closeEnough(x, w)));
+  // they said more than needed: "the brooklyn bridge in nyc"
+  if (o.every(inG) && g.length - o.length <= 3) return 'close';
+  // they gave the main part: "Dyker" for "Dyker Heights", "Rockefeller" for "Rockefeller Center"
+  if (g.every(inO) && squash(g).length >= 4 && squash(g).length / squash(o).length >= 0.4) return 'close';
+  return false;
+}
+// Returns { correct, close } where close means it was accepted by fuzzy matching.
+function autoMark(text, answer) {
+  const { need, options, multi } = parseAnswer(answer);
+  if (!multi) {
+    let best = false;
+    for (const o of options) { const m = matches(text, o); if (m === 'exact') return { correct: true, close: false }; if (m) best = m; }
+    return { correct: !!best, close: !!best };
+  }
+  // split what they typed into separate guesses: commas, "and", "&", slashes, new lines
+  const guesses = String(text || '').split(/,|;|\/|\n|&|\band\b/i).filter((x) => norm(x));
+  const used = new Set(); let close = false;
+  for (const gs of guesses) {
+    for (let i = 0; i < options.length; i++) {
+      if (used.has(i)) continue;
+      const m = matches(gs, options[i]);
+      if (m) { used.add(i); if (m === 'close') close = true; break; }
+    }
+  }
+  const correct = used.size >= need;
+  return { correct, close: correct && close };
+}
+function revealText(answer) {
+  const { need, options, multi } = parseAnswer(answer);
+  if (!multi) return options[0] || '';
+  return `Any ${need}: ${options.join(', ')}`;
 }
 
 // ---------- game state ----------
@@ -146,7 +200,8 @@ function publicState(playerId) {
     questionNumber: game.q + 1,
     questionCount: (rounds[game.r] && rounds[game.r].questions.length) || 0,
     question: showQ ? qObj.q : null,
-    answer: game.phase === 'reveal' && qObj ? qObj.a.split('|')[0] : null,
+    answer: game.phase === 'reveal' && qObj ? revealText(qObj.a) : null,
+    need: showQ && parseAnswer(qObj.a).multi ? parseAnswer(qObj.a).need : 1,
     answeredCount: showQ ? Object.keys(game.answers[k] || {}).length : 0,
     playerCount: Object.keys(game.players).length,
     leaderboard: board ? board.map(({ name, score, rank }) => ({ name, score, rank })) : null,
@@ -181,6 +236,7 @@ function hostState() {
       name: p.name,
       text: ans[p.id] ? ans[p.id].text : null,
       correct: ans[p.id] ? ans[p.id].correct : null,
+      close: ans[p.id] ? !!ans[p.id].close : false,
       at: ans[p.id] ? ans[p.id].at : null,
     })),
     snapshot: { game, savedAt: Date.now() },
@@ -258,7 +314,8 @@ io.on('connection', (socket) => {
     if (!clean) return reply({ ok: false, error: 'Type something first.' });
     const k = key(game.r, game.q);
     game.answers[k] = game.answers[k] || {};
-    game.answers[k][pid] = { text: clean, correct: autoMark(clean, currentQ() && currentQ().a), at: Date.now() };
+    const mark = autoMark(clean, currentQ() && currentQ().a);
+    game.answers[k][pid] = { text: clean, correct: mark.correct, close: mark.close, at: Date.now() };
     reply({ ok: true });
     broadcast();
   });
@@ -308,7 +365,7 @@ io.on('connection', (socket) => {
   socket.on('host:mark', hostOnly(({ playerId, correct }) => {
     const k = key(game.r, game.q);
     const a = game.answers[k] && game.answers[k][playerId];
-    if (a) a.correct = !!correct;
+    if (a) { a.correct = !!correct; a.close = false; }
   }));
   socket.on('host:leaderboard', hostOnly(({ title }) => {
     closeQuestion();
@@ -387,4 +444,4 @@ server.on('error', (e) => {
   process.exit(1);
 });
 
-module.exports = { autoMark, norm };
+module.exports = { autoMark, norm, parseAnswer, revealText };

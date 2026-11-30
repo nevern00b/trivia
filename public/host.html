@@ -111,7 +111,7 @@
         </div>
 
         <div class="card" id="answersCard">
-          <div class="row"><h3 style="font-size:18px">Answers</h3><span class="grow"></span><span class="muted" style="font-size:13px">Auto-checked. Tap ✓ or ✗ to overrule.</span></div>
+          <div class="row"><h3 style="font-size:18px">Answers</h3><span class="grow"></span><span class="muted" style="font-size:13px">Auto-checked, typos forgiven. Tap ✓ or ✗ to overrule.</span></div>
           <table class="ans"><tbody id="answers"></tbody></table>
         </div>
       </div>
@@ -147,7 +147,9 @@
         </div>
         <p class="muted" style="font-size:14px">
           Put more than one accepted answer with a <strong>|</strong> between them, like <code>Macy's|Macys</code>.
-          The first one is what guests see when you reveal. Small typos are forgiven automatically, and you can always overrule.
+          The first one is what guests see when you reveal. Answers are matched loosely, so you don't need to list every variation: capitals, punctuation, small typos, plurals, "5" vs "five", extra words ("the Brooklyn Bridge in NYC") and the main part of a longer answer ("Dyker" for "Dyker Heights") all count. Those show as <em>close match</em> on your screen so you can overrule. Only list real alternatives, like <code>NYC|New York</code>.<br>
+          For a <strong>"name 2"</strong> question, start the answer with the number and a colon, like <code>2: Dasher|Dancer|Prancer|Vixen|Comet|Cupid|Donner|Blitzen</code>.
+          Guests type their answers separated by commas and get the point if enough of them are right.
         </p>
         <div id="editor"></div>
         <div class="row"><button class="ghost" id="addRound">+ Add a round</button></div>
@@ -270,7 +272,7 @@
       const curQ = st.q >= 0 && st.rounds[st.r] ? st.rounds[st.r].questions[st.q] : null;
       $('#where').textContent = curQ ? `${st.rounds[st.r].title} · Q${st.q + 1} of ${st.rounds[st.r].questions.length}` : 'No question released yet';
       $('#nowQ').textContent = curQ ? curQ.q : 'Waiting for guests. Release the first question when everyone is in.';
-      $('#nowA').textContent = curQ ? `Answer: ${curQ.a.split('|').join(' / ')}` : '';
+      $('#nowA').textContent = curQ ? (/^\s*\d+\s*:/.test(curQ.a) ? `Needs any ${curQ.a.match(/^\s*(\d+)/)[1]} of: ${curQ.a.replace(/^\s*\d+\s*:\s*/, '').split('|').join(', ')}` : `Answer: ${curQ.a.split('|').join(' / ')}`) : '';
       const live = st.phase === 'question';
       $('#timerHost').classList.toggle('hidden', !live);
       if (live) timer.set(st.msLeft, st.seconds); else timer.stop();
@@ -306,7 +308,8 @@
         const has = a.text != null;
         tb.append(el('tr', {},
           el('td', { class: 'n' }, a.name),
-          el('td', { class: 't' + (has ? '' : ' muted') }, has ? a.text : (live ? 'thinking…' : 'no answer')),
+          el('td', { class: 't' + (has ? '' : ' muted') }, has ? a.text : (live ? 'thinking…' : 'no answer'),
+            a.close ? el('span', { class: 'pill', style: 'margin-left:8px;font-size:11px', title: 'Accepted as a close match. Tap ✗ if you disagree.' }, 'close match') : ''),
           el('td', { class: 'm' }, has ? [
             el('button', { class: 'mark yes' + (a.correct ? ' on' : ''), title: 'Right', onclick: () => send('host:mark', { playerId: a.playerId, correct: true }) }, '✓'), ' ',
             el('button', { class: 'mark no' + (!a.correct ? ' on' : ''), title: 'Wrong', onclick: () => send('host:mark', { playerId: a.playerId, correct: false }) }, '✗'),

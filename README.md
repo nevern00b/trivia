@@ -21,7 +21,11 @@ If a guest's phone locks or they refresh, they come back as themselves with thei
 ## Editing questions
 
 Open the host page, go to the **Questions** tab, edit, and press **Save questions**.
-Put several accepted answers with a `|` between them, like `Macy's|Macys`. The first one is what guests see on the reveal.
+Answers are matched loosely: capitals, punctuation, small typos, plurals, "5" vs "five", extra words and the main
+part of a longer answer ("Dyker" for "Dyker Heights") all count, and show as *close match* on the host screen.
+Only list genuinely different answers, with a `|` between them, like `NYC|New York`. The first one is what guests see on the reveal.
+For a "name 2" question, start the answer with the number and a colon: `2: Dasher|Dancer|Prancer|Vixen|Comet|Cupid|Donner|Blitzen`.
+Guests type their picks separated by commas and get the point if enough are right.
 You can also paste a whole list at once (one `Question | Answer` per line, `# Round name` above each round).
 
 Your saved questions are also kept in your host browser. If the free server restarts, they're put back the next
