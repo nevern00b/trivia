@@ -1,77 +1,124 @@
 {
+  "savedAt": 1796064461227,
   "rounds": [
     {
-      "title": "Round 1: Brooklyn Zoo",
+      "title": "Round 1: Important New York People and Happenings This Year",
       "questions": [
         {
-          "q": "Which bridge, opened in 1883, connects Brooklyn to Manhattan?",
-          "a": "Brooklyn Bridge|Brooklyn"
+          "q": "Before being sworn in this year, what beloved political figure pursued a hip-hop career under the stage name \"Mr. Cardamom\"?",
+          "a": "Zohran Mamdani|Mamdani|Zohran"
         },
         {
-          "q": "Which Brooklyn neighborhood is famous for its over-the-top Christmas light displays?",
-          "a": "Dyker Heights|Dyker"
+          "q": "After 27 years in business, which famous American bistro, directly across the street from Grand Central Terminal, closed its doors for good in November 2026?",
+          "a": "Pershing Square",
+          "choices": [
+            "Grand Central Oyster Bar",
+            "Pershing Square",
+            "Grand Brasserie",
+            "The Campbell"
+          ]
         },
         {
-          "q": "Which beachside spot is home to the Cyclone roller coaster?",
-          "a": "Coney Island|Coney"
+          "q": "During the World Cup, what condiment did tourists go nuts for that it caused problems with TSA?",
+          "a": "Ranch|Ranch dressing"
         },
         {
-          "q": "Which baseball team left Brooklyn for Los Angeles after the 1957 season?",
-          "a": "Dodgers|Brooklyn Dodgers"
+          "q": "Who was the top Knicks scorer in the NBA Finals?",
+          "a": "Jalen Brunson|Brunson"
         },
         {
-          "q": "What was the title of The Notorious B.I.G.'s 1994 debut album?",
-          "a": "Ready to Die"
+          "q": "Which company had the biggest IPO ever this year in NYC and will hopefully lead to someone buying my apartment in SF?",
+          "a": "Anthropic"
+        },
+        {
+          "q": "What was the dessert trend of the year, started by the Greek shop Myla?",
+          "a": "Froyo|Frozen yogurt|Fro-yo"
+        },
+        {
+          "q": "What talk show host went on a Twitter tirade that broke the internet over a $15K animatronic bird at the Art of Play toy store in Brooklyn?",
+          "a": "Kelly Clarkson|Clarkson",
+          "bonusQ": "What's the bird's name?",
+          "bonusA": "Molly"
+        },
+        {
+          "q": "According to TikTok, what are single women in Midtown \"accidentally\" taking to meet men in finance?",
+          "a": "Their lunchtime salads|Lunchtime salad|Salads|Salad"
+        },
+        {
+          "q": "Lookalike contests took off in NYC. What rat boy inspired and attended the first one in Washington Square Park?",
+          "a": "Timothée Chalamet|Chalamet|Timothee"
         }
       ]
     },
     {
-      "title": "Round 2: Christmas in the Concrete Jungle",
+      "title": "Round 2: NYC Numbers",
       "questions": [
         {
-          "q": "In Home Alone 2, which city does Kevin get lost in?",
-          "a": "New York|New York City|NYC"
+          "q": "Rounded to the nearest $10, how much is the pastrami sandwich at Katz's?",
+          "a": "$30|30|thirty"
         },
         {
-          "q": "In the original Miracle on 34th Street, which department store hires Kris Kringle?",
-          "a": "Macy's|Macys"
+          "q": "How many points did the Knicks score in the NBA Finals against the Spurs?",
+          "a": "94"
         },
         {
-          "q": "In The Twelve Days of Christmas, what is given on the fifth day?",
-          "a": "Five golden rings|Golden rings|Rings"
+          "q": "How many inches of snow did we get in the February blizzard?",
+          "a": "20|twenty"
         },
         {
-          "q": "Name any 2 of Santa's reindeer (Rudolph doesn't count!)",
-          "a": "2: Dasher|Dancer|Prancer|Vixen|Comet|Cupid|Donner|Blitzen"
+          "q": "Rounded to the nearest $10, how much is a steak at Peter Luger?",
+          "a": "$80|80|eighty"
         },
         {
-          "q": "Where in Midtown Manhattan does the famous giant Christmas tree go up every year?",
-          "a": "Rockefeller Center|Rockefeller|Rockefeller Plaza"
+          "q": "Rounded to the nearest 100, how many keys are in circulation for Gramercy Park?",
+          "a": "400|four hundred"
+        },
+        {
+          "q": "How much is a subway fare now?",
+          "a": "$3|3|three dollars"
+        },
+        {
+          "q": "What are the 4 most expensive neighborhoods in NYC? A point for each one you get!",
+          "a": "each: Hudson Yards; Tribeca|TriBeCa; SoHo; Carroll Gardens"
         }
       ]
     },
     {
-      "title": "Round 3: Big Poppa's Mixed Bag",
+      "title": "Round 3: NYC 2026 Entertainment",
       "questions": [
         {
-          "q": "Which New York City borough borders Brooklyn to the east?",
-          "a": "Queens"
+          "q": "Which famous New York couple was the subject of Ryan Murphy's Love Story? One point for each person.",
+          "a": "each: JFK Jr.|JFK|John F. Kennedy Jr.|John Kennedy|John F Kennedy|Kennedy; Carolyn Bessette|Carolyn Bessette-Kennedy|Bessette"
         },
         {
-          "q": "Which NBA team plays its home games at Barclays Center?",
-          "a": "Brooklyn Nets|Nets"
+          "q": "Which HBO show about broke twentysomethings in Greenpoint announced they are filming a revival next year?",
+          "a": "Girls"
         },
         {
-          "q": "What is the name of the Grinch's dog?",
-          "a": "Max"
+          "q": "What Golden singer had the longest residency at MSG this year?",
+          "a": "Harry Styles|Styles|Harry",
+          "bonusQ": "How many nights did they do?",
+          "bonusA": "30|thirty"
         },
         {
-          "q": "What was The Notorious B.I.G.'s real first name?",
-          "a": "Christopher|Chris"
+          "q": "And which of their exes, also the subject of a very mean Vanity Fair profile, was married at MSG this year?",
+          "a": "Taylor Swift|Taylor|Swift"
         },
         {
-          "q": "Nathan's on Coney Island is famous for which food?",
-          "a": "Hot dogs|Hot dog|Hotdogs|Hotdog"
+          "q": "Which fictional K-pop group from a Netflix movie performed in Times Square on New Year's Eve?",
+          "a": "Huntr/X|Huntrix|Huntr X"
+        },
+        {
+          "q": "What art forms did Timothée Chalamet say that no one cares about anymore? A point for each one.",
+          "a": "each: Ballet; Opera"
+        },
+        {
+          "q": "Which famous Cobble Hill bookstore, co-owned by novelist Emma Straub, shows up in the Verity movie with Dakota Johnson and Anne Hathaway?",
+          "a": "Books Are Magic|Books R Magic"
+        },
+        {
+          "q": "In Heated Rivalry, our smoothie boy Kip makes out with hockey player Scott Hunter, who is the captain of what team?",
+          "a": "New York Admirals|Admirals"
         }
       ]
     }

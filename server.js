@@ -42,19 +42,30 @@ function cleanRounds(input) {
     title: String((r && r.title) || `Round ${i + 1}`).slice(0, 120),
     questions: (Array.isArray(r && r.questions) ? r.questions : [])
       .slice(0, 50)
-      .map((q) => ({ q: String((q && q.q) || '').slice(0, 500), a: String((q && q.a) || '').slice(0, 300) }))
+      .map((q) => {
+        const out = { q: String((q && q.q) || '').slice(0, 500), a: String((q && q.a) || '').slice(0, 500) };
+        const choices = Array.isArray(q && q.choices) ? q.choices.map((c) => String(c).trim().slice(0, 120)).filter(Boolean).slice(0, 6) : [];
+        if (choices.length >= 2) out.choices = choices;
+        if (q && q.bonusA && String(q.bonusA).trim()) { out.bonusQ = String(q.bonusQ || 'Bonus').slice(0, 200); out.bonusA = String(q.bonusA).slice(0, 300); }
+        const pts = Number(q && q.points);
+        if (pts > 1 && pts <= 10) out.points = Math.round(pts);
+        return out;
+      })
       .filter((q) => q.q.trim()),
   }));
 }
+// Use whichever copy is newest: questions.json from GitHub, or the last save made in the host page.
 function loadRounds() {
-  for (const f of [SAVED_FILE, QUESTIONS_FILE]) {
+  let best = null;
+  for (const f of [QUESTIONS_FILE, SAVED_FILE]) {
     try {
       const data = JSON.parse(fs.readFileSync(f, 'utf8'));
       const rounds = cleanRounds(data.rounds);
-      if (rounds && rounds.length) return { rounds, savedAt: Number(data.savedAt) || 0 };
+      const savedAt = Number(data.savedAt) || 0;
+      if (rounds && rounds.length && (!best || savedAt > best.savedAt)) best = { rounds, savedAt };
     } catch (_) {}
   }
-  return { rounds: [{ title: 'Round 1', questions: [] }], savedAt: 0 };
+  return best || { rounds: [{ title: 'Round 1', questions: [] }], savedAt: 0 };
 }
 
 // ---------- answer checking ----------
@@ -76,13 +87,20 @@ function lev(a, b) {
       d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
 }
-// An answer is either "Option A|Option B" (any one of them is right)
-// or "2: A|B|C|D" (a "name 2 of these" question: they must give 2 different ones).
+// Answer formats:
+//   "A|B"                  any one of these is right
+//   "2: A|B|C|D"           name 2 of these (point only if they get 2)
+//   "each: A|B|C|D"        a point for each one they get
+// In the list formats, use ";" between items when an item has alternatives: "each: JFK|John Kennedy; Carolyn Bessette"
 function parseAnswer(answer) {
-  const m = String(answer || '').match(/^\s*(\d+)\s*:\s*([\s\S]*)$/);
-  const need = m ? Math.max(1, Number(m[1])) : 1;
-  const options = (m ? m[2] : String(answer || '')).split('|').map((x) => x.trim()).filter(Boolean);
-  return { need, options, multi: !!m };
+  const raw = String(answer || '');
+  const m = raw.match(/^\s*(each|\d+)\s*:\s*([\s\S]*)$/i);
+  if (!m) return { kind: 'single', need: 1, items: [raw.split('|').map((x) => x.trim()).filter(Boolean)] };
+  const body = m[2];
+  const items = (body.includes(';') ? body.split(';').map((it) => it.split('|')) : body.split('|').map((x) => [x]))
+    .map((alts) => alts.map((x) => x.trim()).filter(Boolean)).filter((alts) => alts.length);
+  if (/^each$/i.test(m[1])) return { kind: 'each', need: items.length, items };
+  return { kind: 'need', need: Math.max(1, Number(m[1])), items };
 }
 // Fuzzy matching, so the host doesn't have to list every way people might write an answer.
 const NUMBERS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
@@ -114,32 +132,47 @@ function matches(text, option) {
   if (g.every(inO) && squash(g).length >= 4 && squash(g).length / squash(o).length >= 0.4) return 'close';
   return false;
 }
-// Returns { correct, close } where close means it was accepted by fuzzy matching.
-function autoMark(text, answer) {
-  const { need, options, multi } = parseAnswer(answer);
-  if (!multi) {
-    let best = false;
-    for (const o of options) { const m = matches(text, o); if (m === 'exact') return { correct: true, close: false }; if (m) best = m; }
-    return { correct: !!best, close: !!best };
+function bestMatch(text, alts) {
+  let best = false;
+  for (const o of alts) { const m = matches(text, o); if (m === 'exact') return 'exact'; if (m) best = m; }
+  return best;
+}
+// Score a typed answer for a question: { pts, max, close } (close = accepted by fuzzy matching).
+function scoreAnswer(text, q) {
+  const { kind, need, items } = parseAnswer(q && q.a);
+  const worth = (q && q.points) || 1;
+  if (kind === 'single') {
+    const m = bestMatch(text, items[0] || []);
+    return { pts: m ? worth : 0, max: worth, close: m === 'close' };
   }
   // split what they typed into separate guesses: commas, "and", "&", slashes, new lines
   const guesses = String(text || '').split(/,|;|\/|\n|&|\band\b/i).filter((x) => norm(x));
   const used = new Set(); let close = false;
-  for (const gs of guesses) {
-    for (let i = 0; i < options.length; i++) {
+  for (const g of guesses) {
+    for (let i = 0; i < items.length; i++) {
       if (used.has(i)) continue;
-      const m = matches(gs, options[i]);
+      const m = bestMatch(g, items[i]);
       if (m) { used.add(i); if (m === 'close') close = true; break; }
     }
   }
-  const correct = used.size >= need;
-  return { correct, close: correct && close };
+  if (kind === 'each') return { pts: used.size, max: items.length, close: used.size > 0 && close };
+  const ok = used.size >= need;
+  return { pts: ok ? worth : 0, max: worth, close: ok && close };
 }
+function scoreBonus(text, q) {
+  if (!q || !q.bonusA || !String(text || '').trim()) return 0;
+  return bestMatch(text, q.bonusA.split('|').map((x) => x.trim()).filter(Boolean)) ? 1 : 0;
+}
+// kept for older callers/tests
+function autoMark(text, answer) { const r = scoreAnswer(text, { a: answer }); return { correct: r.pts >= r.max, close: r.close }; }
 function revealText(answer) {
-  const { need, options, multi } = parseAnswer(answer);
-  if (!multi) return options[0] || '';
-  return `Any ${need}: ${options.join(', ')}`;
+  const { kind, need, items } = parseAnswer(answer);
+  const first = items.map((alts) => alts[0]);
+  if (kind === 'single') return first[0] || '';
+  if (kind === 'need') return `Any ${need}: ${first.join(', ')}`;
+  return first.join(', ');
 }
+const ptsOf = (a) => (typeof a.pts === 'number' ? a.pts : a.correct ? 1 : 0) + (a.bonus || 0);
 
 // ---------- game state ----------
 const loaded = loadRounds();
@@ -169,7 +202,7 @@ function scores() {
   const s = {};
   for (const id of Object.keys(game.players)) s[id] = 0;
   for (const k of Object.keys(game.answers))
-    for (const [pid, a] of Object.entries(game.answers[k])) if (a.correct && pid in s) s[pid] += 1;
+    for (const [pid, a] of Object.entries(game.answers[k])) if (pid in s) s[pid] += ptsOf(a);
   return s;
 }
 function leaderboard() {
@@ -201,7 +234,12 @@ function publicState(playerId) {
     questionCount: (rounds[game.r] && rounds[game.r].questions.length) || 0,
     question: showQ ? qObj.q : null,
     answer: game.phase === 'reveal' && qObj ? revealText(qObj.a) : null,
-    need: showQ && parseAnswer(qObj.a).multi ? parseAnswer(qObj.a).need : 1,
+    bonusAnswer: game.phase === 'reveal' && qObj && qObj.bonusA ? qObj.bonusA.split('|')[0] : null,
+    kind: showQ ? (qObj.choices ? 'choice' : parseAnswer(qObj.a).kind) : null,
+    need: showQ ? parseAnswer(qObj.a).need : 1,
+    choices: showQ && qObj.choices ? qObj.choices : null,
+    bonusQ: showQ && qObj.bonusA ? qObj.bonusQ : null,
+    worth: showQ ? scoreAnswer('', qObj).max + (qObj.bonusA ? 1 : 0) : 0,
     answeredCount: showQ ? Object.keys(game.answers[k] || {}).length : 0,
     playerCount: Object.keys(game.players).length,
     leaderboard: board ? board.map(({ name, score, rank }) => ({ name, score, rank })) : null,
@@ -213,7 +251,13 @@ function publicState(playerId) {
     const me = lb.find((x) => x.id === playerId);
     st.me = { name: game.players[playerId].name, score: me ? me.score : 0, rank: me ? me.rank : null, of: lb.length };
     st.myAnswer = showQ && mine ? mine.text : null;
-    st.myCorrect = game.phase === 'reveal' && mine ? !!mine.correct : null;
+    st.myBonus = showQ && mine ? mine.bonusText || null : null;
+    if (game.phase === 'reveal') {
+      st.myPts = mine ? (typeof mine.pts === 'number' ? mine.pts : mine.correct ? 1 : 0) : 0;
+      st.myMax = mine && mine.max ? mine.max : scoreAnswer('', qObj).max;
+      st.myBonusPts = mine ? mine.bonus || 0 : 0;
+      st.myCorrect = st.myPts > 0;
+    }
   }
   return st;
 }
@@ -235,7 +279,11 @@ function hostState() {
       playerId: p.id,
       name: p.name,
       text: ans[p.id] ? ans[p.id].text : null,
-      correct: ans[p.id] ? ans[p.id].correct : null,
+      bonusText: ans[p.id] ? ans[p.id].bonusText || null : null,
+      pts: ans[p.id] ? (typeof ans[p.id].pts === 'number' ? ans[p.id].pts : ans[p.id].correct ? 1 : 0) : 0,
+      max: currentQ() ? scoreAnswer('', currentQ()).max : 1,
+      bonus: ans[p.id] ? ans[p.id].bonus || 0 : 0,
+      hasBonus: !!(currentQ() && currentQ().bonusA),
       close: ans[p.id] ? !!ans[p.id].close : false,
       at: ans[p.id] ? ans[p.id].at : null,
     })),
@@ -304,18 +352,20 @@ io.on('connection', (socket) => {
     broadcast();
   });
 
-  socket.on('player:answer', ({ text } = {}, ack) => {
+  socket.on('player:answer', ({ text, bonus } = {}, ack) => {
     const reply = typeof ack === 'function' ? ack : () => {};
     const pid = socket.data.playerId;
     if (!pid || !game.players[pid]) return reply({ ok: false, error: 'Rejoin first.' });
     const late = game.phase === 'closed' && Date.now() - game.endsAt < GRACE_MS;
     if (game.phase !== 'question' && !late) return reply({ ok: false, error: "Time's up!" });
-    const clean = String(text || '').trim().slice(0, 200);
-    if (!clean) return reply({ ok: false, error: 'Type something first.' });
+    const clean = String(text || '').trim().slice(0, 300);
+    const bonusText = String(bonus || '').trim().slice(0, 200);
+    if (!clean && !bonusText) return reply({ ok: false, error: 'Type something first.' });
     const k = key(game.r, game.q);
     game.answers[k] = game.answers[k] || {};
-    const mark = autoMark(clean, currentQ() && currentQ().a);
-    game.answers[k][pid] = { text: clean, correct: mark.correct, close: mark.close, at: Date.now() };
+    const q = currentQ();
+    const sc = clean ? scoreAnswer(clean, q) : { pts: 0, max: scoreAnswer('', q).max, close: false };
+    game.answers[k][pid] = { text: clean, bonusText, pts: sc.pts, max: sc.max, close: sc.close, bonus: scoreBonus(bonusText, q), at: Date.now() };
     reply({ ok: true });
     broadcast();
   });
@@ -362,10 +412,14 @@ io.on('connection', (socket) => {
     closeQuestion();
     if (currentQ()) game.phase = 'reveal';
   }));
-  socket.on('host:mark', hostOnly(({ playerId, correct }) => {
+  socket.on('host:mark', hostOnly(({ playerId, pts, bonus, correct }) => {
     const k = key(game.r, game.q);
     const a = game.answers[k] && game.answers[k][playerId];
-    if (a) { a.correct = !!correct; a.close = false; }
+    if (!a) return;
+    const max = scoreAnswer('', currentQ()).max;
+    if (typeof correct === 'boolean') pts = correct ? max : 0; // older host pages
+    if (typeof pts === 'number') { a.pts = Math.max(0, Math.min(max, Math.round(pts))); a.max = max; a.close = false; delete a.correct; }
+    if (typeof bonus === 'number') a.bonus = bonus ? 1 : 0;
   }));
   socket.on('host:leaderboard', hostOnly(({ title }) => {
     closeQuestion();
@@ -444,4 +498,4 @@ server.on('error', (e) => {
   process.exit(1);
 });
 
-module.exports = { autoMark, norm, parseAnswer, revealText };
+module.exports = { autoMark, norm, parseAnswer, revealText, scoreAnswer, scoreBonus };

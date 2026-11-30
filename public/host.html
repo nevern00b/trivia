@@ -43,6 +43,7 @@
     .editor-round { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; background: var(--soft); }
     .qrow { display: grid; grid-template-columns: 28px minmax(0, 2fr) minmax(0, 1fr) 36px; gap: 8px; align-items: center; margin-bottom: 8px; }
     .qrow input { font-size: 15px; padding: 10px; }
+    .qrow.extra { margin-top: -4px; margin-bottom: 14px; } .qrow.extra input { font-size: 13px; padding: 7px 10px; background: var(--soft); }
     @media (max-width: 640px) { .qrow { grid-template-columns: 22px 1fr 36px; } .qrow .a { grid-column: 2; } }
     .banner { background: rgba(246,196,83,.15); border: 2px solid var(--gold); border-radius: 14px; padding: 14px; margin: 12px 0; }
     #timerHost { transform: scale(.8); margin: -8px auto 0; }
@@ -148,6 +149,8 @@
         <p class="muted" style="font-size:14px">
           Put more than one accepted answer with a <strong>|</strong> between them, like <code>Macy's|Macys</code>.
           The first one is what guests see when you reveal. Answers are matched loosely, so you don't need to list every variation: capitals, punctuation, small typos, plurals, "5" vs "five", extra words ("the Brooklyn Bridge in NYC") and the main part of a longer answer ("Dyker" for "Dyker Heights") all count. Those show as <em>close match</em> on your screen so you can overrule. Only list real alternatives, like <code>NYC|New York</code>.<br>
+          For <strong>a point for each</strong> right answer, start with <code>each:</code>, like <code>each: Ballet|Opera</code>. If an item has other spellings, separate items with <strong>;</strong> instead: <code>each: JFK|John Kennedy; Carolyn Bessette</code>.
+          Fill in <em>multiple choice options</em> to give guests buttons to tap, and a <em>bonus question</em> to add a second box worth 1 extra point.<br>
           For a <strong>"name 2"</strong> question, start the answer with the number and a colon, like <code>2: Dasher|Dancer|Prancer|Vixen|Comet|Cupid|Donner|Blitzen</code>.
           Guests type their answers separated by commas and get the point if enough of them are right.
         </p>
@@ -157,7 +160,7 @@
 
       <div class="card">
         <h3 style="font-size:18px">Paste a whole list at once</h3>
-        <p class="muted" style="font-size:14px">One question per line as <code>Question | Answer</code>. Start each round with a line like <code># Round 1: Brooklyn Zoo</code>. This replaces everything in the editor above (you still need to press Save).</p>
+        <p class="muted" style="font-size:14px">One question per line as <code>Question | Answer</code>. Start each round with a line like <code># Round 1: Brooklyn Zoo</code>. This replaces everything in the editor above, including multiple choice options and bonus questions (you still need to press Save).</p>
         <textarea id="bulk" rows="10" placeholder="# Round 1: Brooklyn Zoo&#10;Which bridge opened in 1883? | Brooklyn Bridge&#10;&#10;# Round 2: Christmas&#10;Which reindeer has a red nose? | Rudolph"></textarea>
         <div class="row" style="margin-top:10px">
           <button class="small" id="bulkLoad">Load into editor</button>
@@ -272,7 +275,7 @@
       const curQ = st.q >= 0 && st.rounds[st.r] ? st.rounds[st.r].questions[st.q] : null;
       $('#where').textContent = curQ ? `${st.rounds[st.r].title} · Q${st.q + 1} of ${st.rounds[st.r].questions.length}` : 'No question released yet';
       $('#nowQ').textContent = curQ ? curQ.q : 'Waiting for guests. Release the first question when everyone is in.';
-      $('#nowA').textContent = curQ ? (/^\s*\d+\s*:/.test(curQ.a) ? `Needs any ${curQ.a.match(/^\s*(\d+)/)[1]} of: ${curQ.a.replace(/^\s*\d+\s*:\s*/, '').split('|').join(', ')}` : `Answer: ${curQ.a.split('|').join(' / ')}`) : '';
+      $('#nowA').textContent = curQ ? describeAnswer(curQ) : '';
       const live = st.phase === 'question';
       $('#timerHost').classList.toggle('hidden', !live);
       if (live) timer.set(st.msLeft, st.seconds); else timer.stop();
@@ -308,12 +311,10 @@
         const has = a.text != null;
         tb.append(el('tr', {},
           el('td', { class: 'n' }, a.name),
-          el('td', { class: 't' + (has ? '' : ' muted') }, has ? a.text : (live ? 'thinking…' : 'no answer'),
-            a.close ? el('span', { class: 'pill', style: 'margin-left:8px;font-size:11px', title: 'Accepted as a close match. Tap ✗ if you disagree.' }, 'close match') : ''),
-          el('td', { class: 'm' }, has ? [
-            el('button', { class: 'mark yes' + (a.correct ? ' on' : ''), title: 'Right', onclick: () => send('host:mark', { playerId: a.playerId, correct: true }) }, '✓'), ' ',
-            el('button', { class: 'mark no' + (!a.correct ? ' on' : ''), title: 'Wrong', onclick: () => send('host:mark', { playerId: a.playerId, correct: false }) }, '✗'),
-          ] : '')));
+          el('td', { class: 't' + (has ? '' : ' muted') }, has ? (a.text || '—') : (live ? 'thinking…' : 'no answer'),
+            a.close ? el('span', { class: 'pill', style: 'margin-left:8px;font-size:11px', title: 'Accepted as a close match. Overrule if you disagree.' }, 'close match') : '',
+            a.hasBonus && has ? el('div', { class: 'muted', style: 'font-size:14px;margin-top:2px' }, '🎁 Bonus: ' + (a.bonusText || '—')) : ''),
+          el('td', { class: 'm' }, has ? markControls(a) : '')));
       }
       if (!rows.length) tb.append(el('tr', {}, el('td', { class: 'muted' }, 'Nobody has joined yet.')));
 
@@ -338,6 +339,34 @@
             el('button', { class: 'small ghost', disabled: live, title: done ? 'Play again' : 'Release this question', onclick: () => send('host:release', { r: ri, q: qi }) }, '▶'));
         })))));
     }
+    function describeAnswer(q) {
+      const m = q.a.match(/^\s*(each|\d+)\s*:\s*([\s\S]*)$/i);
+      let txt;
+      if (!m) txt = 'Answer: ' + q.a.split('|').join(' / ');
+      else {
+        const body = m[2], items = body.includes(';') ? body.split(';').map((x) => x.trim().split('|').join(' / ')) : body.split('|');
+        txt = (/each/i.test(m[1]) ? `A point each (${items.length}): ` : `Needs any ${m[1]} of: `) + items.join(', ');
+      }
+      if (q.choices) txt += '  ·  Choices: ' + q.choices.join(', ');
+      if (q.bonusA) txt += `  ·  🎁 Bonus (${q.bonusQ}): ${q.bonusA.split('|').join(' / ')}`;
+      return txt;
+    }
+    function markControls(a) {
+      const mark = (patch) => send('host:mark', { playerId: a.playerId, ...patch });
+      const out = [];
+      if (a.max > 1) {
+        out.push(el('button', { class: 'mark', title: 'One point less', onclick: () => mark({ pts: a.pts - 1 }) }, '−'), ' ',
+          el('span', { class: 'pill', style: 'min-width:52px;display:inline-block;text-align:center' }, `${a.pts}/${a.max}`), ' ',
+          el('button', { class: 'mark', title: 'One point more', onclick: () => mark({ pts: a.pts + 1 }) }, '+'));
+      } else {
+        out.push(el('button', { class: 'mark yes' + (a.pts > 0 ? ' on' : ''), title: 'Right', onclick: () => mark({ pts: a.max }) }, '✓'), ' ',
+          el('button', { class: 'mark no' + (a.pts > 0 ? '' : ' on'), title: 'Wrong', onclick: () => mark({ pts: 0 }) }, '✗'));
+      }
+      if (a.hasBonus) out.push(el('div', { style: 'margin-top:6px' },
+        el('button', { class: 'mark yes' + (a.bonus ? ' on' : ''), title: 'Bonus right', onclick: () => mark({ bonus: 1 }) }, '🎁✓'), ' ',
+        el('button', { class: 'mark no' + (a.bonus ? '' : ' on'), title: 'Bonus wrong', onclick: () => mark({ bonus: 0 }) }, '✗')));
+      return out;
+    }
     function kickBtn(p) {
       const b = el('button', { class: 'x', title: `Remove ${p.name}` }, '✕');
       confirmBtn(b, () => send('host:kick', { playerId: p.id }));
@@ -360,9 +389,16 @@
           const ai = el('input', { type: 'text', value: q.a, placeholder: 'Answer', class: 'a' });
           qi_.oninput = () => { q.q = qi_.value; markDirty(); };
           ai.oninput = () => { q.a = ai.value; markDirty(); };
+          const ci = el('input', { type: 'text', value: (q.choices || []).join(' | '), placeholder: 'Multiple choice options (optional): A | B | C | D' });
+          const bq = el('input', { type: 'text', value: q.bonusQ || '', placeholder: 'Bonus question (optional)' });
+          const ba = el('input', { type: 'text', value: q.bonusA || '', placeholder: 'Bonus answer' });
+          ci.oninput = () => { const c = ci.value.split('|').map((x) => x.trim()).filter(Boolean); if (c.length) q.choices = c; else delete q.choices; markDirty(); };
+          bq.oninput = () => { q.bonusQ = bq.value; markDirty(); };
+          ba.oninput = () => { q.bonusA = ba.value; markDirty(); };
           box.append(el('div', { class: 'qrow' },
             el('span', { class: 'muted' }, qi + 1), qi_, ai,
-            el('button', { class: 'x', title: 'Delete question', onclick: () => { r.questions.splice(qi, 1); markDirty(); renderEditor(); } }, '✕')));
+            el('button', { class: 'x', title: 'Delete question', onclick: () => { r.questions.splice(qi, 1); markDirty(); renderEditor(); } }, '✕')),
+            el('div', { class: 'qrow extra' }, el('span'), ci, el('div', { class: 'row', style: 'gap:8px;flex-wrap:nowrap' }, bq, ba), el('span')));
         });
         box.append(el('button', { class: 'small ghost', onclick: () => { r.questions.push({ q: '', a: '' }); markDirty(); renderEditor(); box.parentNode && ed.children[ri].querySelectorAll('.qrow input')[r.questions.length * 2 - 2]?.focus(); } }, '+ Add question'));
         ed.append(box);
@@ -370,7 +406,13 @@
     }
     $('#addRound').onclick = () => { draft.push({ title: `Round ${draft.length + 1}`, questions: [{ q: '', a: '' }] }); markDirty(); renderEditor(); };
     $('#saveQ').onclick = async () => {
-      const rounds = draft.map((r) => ({ title: r.title.trim() || 'Round', questions: r.questions.filter((q) => q.q.trim()).map((q) => ({ q: q.q.trim(), a: q.a.trim() })) }));
+      const rounds = draft.map((r) => ({ title: r.title.trim() || 'Round', questions: r.questions.filter((q) => q.q.trim()).map((q) => {
+        const out = { q: q.q.trim(), a: q.a.trim() };
+        if (q.choices && q.choices.length >= 2) out.choices = q.choices;
+        if (q.bonusA && q.bonusA.trim()) { out.bonusQ = (q.bonusQ || '').trim() || 'Bonus'; out.bonusA = q.bonusA.trim(); }
+        if (q.points > 1) out.points = q.points;
+        return out;
+      }) }));
       const missing = rounds.flatMap((r) => r.questions).filter((q) => !q.a).length;
       const payload = { rounds, savedAt: Date.now() };
       const res = await send('host:saveQuestions', payload);

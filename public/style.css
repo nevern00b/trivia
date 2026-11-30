@@ -179,3 +179,10 @@ body { padding-top: 26px; }
 /* confetti */
 .confetti { position: fixed; top: -12px; width: 10px; height: 14px; z-index: 60; pointer-events: none; border-radius: 2px; animation: fall linear forwards; }
 @keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
+
+/* multiple choice */
+.choices { display: grid; gap: 10px; margin-bottom: 4px; }
+.choice { width: 100%; text-align: left; background: #fff; color: var(--ink); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); border-radius: 16px; font-size: 18px; padding: 14px 16px; }
+.choice.on { background: linear-gradient(180deg, #f8d66b, var(--gold-btn)); border-color: var(--gold-btn); color: #3b2300; box-shadow: 0 3px 0 #a8780f; }
+.choice.on::after { content: '  ✓'; }
+.gain { font: 700 20px Fredoka, sans-serif; color: var(--red); margin-top: 8px; text-align: center; }

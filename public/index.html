@@ -43,8 +43,13 @@
       <div id="timer"></div>
       <div class="question" id="qText"></div>
       <p class="kicker" id="needHint" style="margin:-8px 0 12px"></p>
+      <div id="choices" class="choices hidden"></div>
       <form id="answerForm">
-        <input id="answer" type="text" maxlength="200" autocomplete="off" autocapitalize="off" placeholder="Type your answer">
+        <input id="answer" type="text" maxlength="300" autocomplete="off" autocapitalize="off" placeholder="Type your answer">
+        <div id="bonusBox" class="hidden" style="margin-top:12px">
+          <label for="bonus" id="bonusLabel" style="color:var(--gold)">🎁 Bonus</label>
+          <input id="bonus" type="text" maxlength="200" autocomplete="off" autocapitalize="off" placeholder="Bonus answer (optional)">
+        </div>
         <div style="height:10px"></div>
         <button class="full green" id="lockBtn" type="submit">Lock it in</button>
       </form>
@@ -59,7 +64,7 @@
       <p class="muted" id="cMine"></p>
       <div id="cWait"><h3 style="font-size:24px">⏰ Time's up! Pencils down.</h3><p class="muted">The host is checking answers…</p></div>
       <div id="cReveal" class="hidden">
-        <div class="muted">The answer was</div>
+        <div class="muted" id="cAnsLabel">The answer was</div>
         <h2 id="cAnswer" style="font-size:30px;color:var(--red);margin:6px 0 16px"></h2>
         <div id="cResult" class="result"></div>
       </div>
@@ -127,25 +132,39 @@
     });
     $('#name').value = store.get('ho3.name') || '';
 
-    function sendAnswer(text, quiet) {
-      text = (text || '').trim();
-      if (!text) { if (!quiet) $('#ansErr').textContent = 'Type something first.'; return; }
-      socket.emit('player:answer', { text }, (res) => {
+    let picked = '';   // multiple-choice pick
+    let isChoice = false;
+    const currentText = () => (isChoice ? picked : $('#answer').value).trim();
+    const draftKey = () => currentText() + '\u0001' + $('#bonus').value.trim();
+    function lockedMsg(text, bonus) {
+      return `Locked in: “${text || '…'}”` + (bonus ? ` + bonus “${bonus}”` : '') + `. You can change it until time's up.`;
+    }
+    function sendAnswer(quiet) {
+      const text = currentText(), bonus = $('#bonus').value.trim(), key = draftKey();
+      if (!text && !bonus) { if (!quiet) $('#ansErr').textContent = 'Type something first.'; return; }
+      socket.emit('player:answer', { text, bonus }, (res) => {
         if (!res.ok) { if (!quiet) $('#ansErr').textContent = res.error; return; }
-        submitted = text;
+        submitted = key;
         $('#ansErr').textContent = '';
-        $('#locked').textContent = `Locked in: “${text}”. You can change it until time's up.`;
+        $('#locked').textContent = lockedMsg(text, bonus);
         $('#locked').classList.remove('hidden');
         $('#lockBtn').textContent = 'Change answer';
       });
     }
-    $('#answerForm').addEventListener('submit', (e) => { e.preventDefault(); sendAnswer($('#answer').value); });
+    $('#answerForm').addEventListener('submit', (e) => { e.preventDefault(); sendAnswer(); });
+    const hasDraft = () => (currentText() || $('#bonus').value.trim()) && draftKey() !== submitted;
     timer.onZero(() => {
       // Send whatever is typed if they never pressed the button.
-      const draft = $('#answer').value.trim();
-      if (draft && draft !== submitted) sendAnswer(draft, true);
-      $('#answer').disabled = true; $('#lockBtn').disabled = true;
+      if (hasDraft()) sendAnswer(true);
+      $('#answer').disabled = true; $('#bonus').disabled = true; $('#lockBtn').disabled = true;
+      document.querySelectorAll('#choices button').forEach((b) => (b.disabled = true));
     });
+    function renderChoices(choices, disabled) {
+      $('#choices').replaceChildren(...choices.map((c) => el('button', {
+        type: 'button', class: 'choice' + (c === picked ? ' on' : ''), disabled,
+        onclick: () => { picked = c; renderChoices(choices, false); if (!$('#bonusBox').classList.contains('hidden')) return; sendAnswer(); },
+      }, c)));
+    }
 
     socket.on('state', (st) => { lastState = st; if (joined) render(st); });
 
@@ -166,47 +185,65 @@
         $('#lobbyCount').textContent = `${st.playerCount} in the house`;
       } else if (st.phase === 'question') {
         if (qKey !== lastQKey) {
-          lastQKey = qKey; submitted = ''; resultLine = '';
-          $('#answer').value = ''; $('#locked').classList.add('hidden'); $('#ansErr').textContent = '';
+          lastQKey = qKey; submitted = ''; resultLine = ''; picked = '';
+          $('#answer').value = ''; $('#bonus').value = ''; $('#locked').classList.add('hidden'); $('#ansErr').textContent = '';
           $('#lockBtn').textContent = 'Lock it in';
         }
-        if (st.myAnswer && !submitted) {
-          submitted = st.myAnswer;
-          $('#locked').textContent = `Locked in: “${st.myAnswer}”. You can change it until time's up.`;
+        if ((st.myAnswer || st.myBonus) && !submitted) {
+          submitted = (st.myAnswer || '') + '\u0001' + (st.myBonus || '');
+          if (st.kind === 'choice') picked = st.myAnswer || '';
+          $('#locked').textContent = lockedMsg(st.myAnswer, st.myBonus);
           $('#locked').classList.remove('hidden');
         }
         const wasHidden = $('#v-question').classList.contains('hidden');
         show('question');
         $('#qKicker').textContent = kicker;
         $('#qText').textContent = st.question;
-        $('#answer').placeholder = st.need > 1 ? `Name ${st.need}, separated by commas` : 'Type your answer';
-        $('#needHint').textContent = st.need > 1 ? `Name ${st.need}! Separate them with commas.` : '';
-        $('#answer').disabled = st.msLeft <= 0; $('#lockBtn').disabled = st.msLeft <= 0;
+        isChoice = st.kind === 'choice';
+        const hints = {
+          need: `Name ${st.need}! Separate them with commas.`,
+          each: `Name as many as you can, separated by commas. A point for each (${st.need} possible)!`,
+          choice: 'Tap your answer',
+        };
+        $('#needHint').textContent = (hints[st.kind] || '') + (st.worth > 1 && st.kind !== 'each' ? ` Worth up to ${st.worth} points.` : '');
+        $('#answer').placeholder = st.kind === 'need' || st.kind === 'each' ? 'Answers, separated by commas' : 'Type your answer';
+        $('#answer').classList.toggle('hidden', isChoice);
+        $('#choices').classList.toggle('hidden', !isChoice);
+        if (isChoice) renderChoices(st.choices, st.msLeft <= 0);
+        $('#bonusBox').classList.toggle('hidden', !st.bonusQ);
+        $('#bonusLabel').textContent = '🎁 Bonus point: ' + (st.bonusQ || '');
+        $('#lockBtn').classList.toggle('hidden', isChoice && !st.bonusQ);
+        $('#answer').disabled = st.msLeft <= 0; $('#bonus').disabled = st.msLeft <= 0; $('#lockBtn').disabled = st.msLeft <= 0;
         timer.set(st.msLeft, st.seconds);
-        if (wasHidden) setTimeout(() => $('#answer').focus(), 50);
+        if (wasHidden && !isChoice) setTimeout(() => $('#answer').focus(), 50);
       } else if (st.phase === 'closed' || st.phase === 'reveal') {
         // Time ran out before they pressed the button: send what they typed (server allows a short grace).
-        const draft = $('#answer').value.trim();
-        if (st.phase === 'closed' && prevPhase === 'question' && draft && draft !== submitted && st.msLeft === 0) sendAnswer(draft, true);
+        if (st.phase === 'closed' && prevPhase === 'question' && hasDraft() && st.msLeft === 0) sendAnswer(true);
         timer.stop();
         show('closed');
         $('#cKicker').textContent = kicker;
         $('#cText').textContent = st.question;
-        $('#cMine').textContent = st.myAnswer ? `You said: “${st.myAnswer}”` : 'You didn’t get an answer in.';
+        $('#cMine').textContent = st.myAnswer || st.myBonus ? `You said: “${st.myAnswer || '…'}”` + (st.myBonus ? ` · Bonus: “${st.myBonus}”` : '') : 'You didn’t get an answer in.';
         const rev = st.phase === 'reveal';
         $('#cWait').classList.toggle('hidden', rev);
         $('#cReveal').classList.toggle('hidden', !rev);
         if (rev) {
-          $('#cAnswer').textContent = st.answer;
-          const line = st.myCorrect ? RIGHT_LINE : WRONG_LINE;
-          if (resultLine !== qKey) {
-            resultLine = qKey;
-            $('#cResult').className = 'result ' + (st.myCorrect ? 'yes' : 'no');
-            $('#cResult').replaceChildren(mcSays(st.myCorrect ? '✨ ' + line + '… Big Poppa approves 👑' : line, 'small'));
-            if (st.myCorrect) { confetti(); $('#cResult .mc').classList.add('hype'); }
-          } else if ($('#cResult').classList.contains('yes') !== !!st.myCorrect) {
-            resultLine = ''; // host changed the mark: redraw
-            render(st);
+          $('#cAnsLabel').textContent = st.kind === 'each' ? 'The answers were' : 'The answer was';
+          $('#cAnswer').textContent = st.answer + (st.bonusAnswer ? `  ·  Bonus: ${st.bonusAnswer}` : '');
+          const pts = st.myPts || 0, max = st.myMax || 1, bp = st.myBonusPts || 0;
+          const markKey = `${qKey}|${pts}|${bp}`;
+          if (resultLine !== markKey) {
+            resultLine = markKey;
+            const got = pts + bp;
+            let line;
+            if (pts >= max) line = `✨ ${RIGHT_LINE}… Big Poppa approves 👑`;
+            else if (pts > 0) line = `✨ ${RIGHT_LINE}… ${pts} of ${max}!`;
+            else line = WRONG_LINE;
+            if (bp) line += pts ? ' Plus the bonus! 🎁' : ' …but you got the bonus! 🎁';
+            const good = got > 0;
+            $('#cResult').className = 'result ' + (good ? 'yes' : 'no');
+            $('#cResult').replaceChildren(mcSays(line, 'small'), good ? el('div', { class: 'gain' }, `+${got} point${got === 1 ? '' : 's'}`) : '');
+            if (good) { confetti(); $('#cResult .mc').classList.add('hype'); }
           }
         }
       } else if (st.phase === 'leaderboard' || st.phase === 'final') {
