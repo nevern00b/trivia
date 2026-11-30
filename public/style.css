@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bungee&family=Permanent+Marker&family=Inter:wght@400;600;800&family=Fredoka:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bungee&family=Permanent+Marker&family=Inter:wght@400;600;800&family=Fredoka:wght@500;600;700&family=Afacad+Flux:wght@400;500;600;700;800&display=swap');
 
 :root {
   /* outside cards: white and gold on Christmas red */
@@ -39,7 +39,7 @@ body {
   background-color: var(--bg-bottom);
   background-attachment: fixed;
   color: var(--ink);
-  font: 16px/1.45 Inter, system-ui, sans-serif;
+  font: 17px/1.45 'Afacad Flux', Inter, system-ui, sans-serif;
   padding-bottom: 200px;
   overflow-x: hidden;
 }
@@ -92,7 +92,7 @@ h1, h2, h3 { font-family: Fredoka, Inter, sans-serif; font-weight: 700; }
 
 label { display: block; font-weight: 600; margin-bottom: 6px; color: var(--muted); font-size: 14px; }
 input[type=text], input[type=password], textarea {
-  width: 100%; font: inherit; font-size: 18px; color: var(--ink);
+  width: 100%; font: inherit; font-size: 19px; color: var(--ink);
   background: var(--field); border: 2px solid var(--line); border-radius: 12px; padding: 14px;
   outline: none;
 }
@@ -127,8 +127,8 @@ button.small { padding: 8px 12px; font-size: 14px; border-radius: 10px; }
 .timer.low .num { color: var(--red); animation: pulse .5s ease-in-out infinite alternate; }
 @keyframes pulse { to { transform: scale(1.12); } }
 
-.question { font-size: clamp(22px, 5vw, 30px); font-weight: 800; line-height: 1.25; margin: 8px 0 18px; }
-.kicker { font: 400 13px Bungee, sans-serif; color: var(--red); letter-spacing: 1px; }
+.question { font-family: Fredoka, sans-serif; font-size: clamp(23px, 5vw, 31px); font-weight: 600; line-height: 1.25; margin: 8px 0 18px; }
+.kicker { font: 700 14px Fredoka, sans-serif; text-transform: uppercase; color: var(--red); letter-spacing: 1px; }
 
 .result { font-size: 22px; font-weight: 800; padding: 16px; border-radius: 12px; text-align: center; }
 .result.yes { background: #fdf3d6; border: 3px solid var(--gold-btn); }
