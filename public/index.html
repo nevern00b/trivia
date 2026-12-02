@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Ho Ho Ho's In This House</title>
+  <title>Deck the Stoops</title>
   <meta name="theme-color" content="#070d22">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
   <link rel="stylesheet" href="/style.css">
@@ -13,13 +13,13 @@
   <div class="wrap">
     <div class="brand-block">
       <div id="mcTop"></div>
-      <div class="brand" style="margin-top:10px">HO HO HO'S<br>IN THIS HOUSE</div>
+      <div class="brand" style="margin-top:10px">DECK THE<br>STOOPS</div>
       <div class="sub" style="color:var(--gold);font-weight:700;letter-spacing:2px">✦ BROOKLYN HOLIDAY TRIVIA ✦</div>
     </div>
 
     <!-- join -->
     <section id="v-join" class="card candy hidden">
-      <h2 style="font-size:24px;margin-bottom:12px;color:var(--red)">Where Brooklyn at? 🎅</h2>
+      <h2 style="font-size:24px;margin-bottom:12px;color:var(--red)">Flock on in 🎅</h2>
       <form id="joinForm">
         <label for="name">Your name (what shows on the leaderboard)</label>
         <input id="name" type="text" maxlength="24" autocomplete="nickname" placeholder="e.g. Auntie Dee" required>
@@ -236,9 +236,9 @@
             resultLine = markKey;
             const got = pts + bp;
             let line;
-            if (pts >= max) line = `✨ ${RIGHT_LINE}… Big Poppa approves 👑`;
-            else if (pts > 0) line = `✨ ${RIGHT_LINE}… ${pts} of ${max}!`;
-            else line = WRONG_LINE;
+            if (pts >= max) line = '✨ ' + pick(RIGHT_LINES);
+            else if (pts > 0) line = `✨ Coo-rect-ish! ${pts} of ${max}. Respectable, like a walk-up with laundry.`;
+            else line = pick(WRONG_LINES);
             if (bp) line += pts ? ' Plus the bonus! 🎁' : ' …but you got the bonus! 🎁';
             const good = got > 0;
             $('#cResult').className = 'result ' + (good ? 'yes' : 'no');
@@ -251,8 +251,8 @@
         show('board');
         const final = st.phase === 'final';
         $('#bKicker').textContent = final ? 'Final results' : 'Leaderboard';
-        $('#bTitle').textContent = final ? (st.leaderboard && st.leaderboard[0] ? `${st.leaderboard[0].name} runs Brooklyn!` : 'Thanks for playing!') : (st.boardTitle || 'Standings');
-        $('#bTag').textContent = final ? 'Merry Christmas to the whole borough 🎄' : (st.me && st.me.rank === 1 ? 'Big Poppa status 👑' : 'Spread love, it’s the Brooklyn way');
+        $('#bTitle').textContent = final ? (st.leaderboard && st.leaderboard[0] ? `${st.leaderboard[0].name} rules the roost!` : 'Thanks for playing!') : (st.boardTitle || 'Standings');
+        $('#bTag').textContent = final ? 'Happy holidays from the whole borough 🎄' : (st.me && st.me.rank === 1 ? 'Top of the coop 👑' : 'Keep flappin’. It ain’t over till the G train comes.');
         if (final && st.me && st.me.rank === 1 && !window.__wonConfetti) { window.__wonConfetti = true; confetti(140); }
         renderBoard($('#board'), st.leaderboard, st.me && st.me.name);
       }

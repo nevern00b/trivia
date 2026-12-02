@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TV · Ho Ho Ho's In This House</title>
+  <title>TV · Deck the Stoops</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📺</text></svg>">
   <link rel="stylesheet" href="/style.css">
   <style>
@@ -22,7 +22,7 @@
 <body>
   <div class="wrap">
     <div class="brand-block">
-      <div class="brand">HO HO HO'S IN THIS HOUSE</div>
+      <div class="brand">DECK THE STOOPS</div>
       <div id="mcTv" style="margin-top:12px"></div>
     </div>
 
@@ -49,7 +49,7 @@
         <div class="mc-row" style="gap:18px">
           <img class="mc" src="/mc.svg" alt="MC Pigeon">
           <div>
-            <div class="bubble" style="font-size:26px;max-width:none">If you don't know, now you know…</div>
+            <div class="bubble" style="font-size:26px;max-width:none">Coo coo… the answer is</div>
             <div style="font: 400 clamp(32px,5vw,64px) Bungee, sans-serif; color: var(--red); margin-top: 14px" id="a"></div>
           </div>
         </div>
@@ -98,7 +98,7 @@
         show('t-board');
         const final = st.phase === 'final';
         $('#bk').textContent = final ? 'Final results' : 'Leaderboard';
-        $('#bt').textContent = final ? (st.leaderboard[0] ? `${st.leaderboard[0].name} runs Brooklyn! 👑` : 'Thanks for playing!') : (st.boardTitle || 'Standings');
+        $('#bt').textContent = final ? (st.leaderboard[0] ? `${st.leaderboard[0].name} rules the roost! 👑` : 'Thanks for playing!') : (st.boardTitle || 'Standings');
         renderBoard($('#board'), st.leaderboard);
       }
     });

@@ -171,7 +171,7 @@ body { padding-top: 26px; }
 .bubble::before { content: ''; position: absolute; left: -12px; top: 50%; margin-top: -10px; border: 10px solid transparent; border-right: 14px solid #fff; border-left: 0; }
 .card .bubble { border: 2px solid var(--line); box-shadow: none; }
 .result .mc-row { justify-content: flex-start; }
-.result .bubble { font-size: 22px; max-width: none; flex: 1; }
+.result .bubble { font-size: 18px; max-width: none; flex: 1; }
 .result.no .bubble { color: #3b0a13; }
 .result.yes .bubble { color: #a8780f; }
 @media (prefers-reduced-motion: reduce) { .mc, .lights { animation: none; } }

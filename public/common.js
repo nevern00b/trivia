@@ -1,14 +1,27 @@
 // Shared helpers for the player, host and TV pages.
 const TAGLINES = [
-  "There's some ho ho ho's in this house",
-  'It was all a dream... of a white Christmas',
-  "Spread love, it's the Brooklyn way",
-  'Mo’ presents, mo’ problems',
-  'Big Poppa, big presents',
-  'Where Brooklyn at? Under the mistletoe.',
+  "Deck the stoops, it's trivia time",
+  'Winners get crumbs. Losers get the G train.',
+  'Fresh off the subway grate and ready to judge you',
+  'No googling under the table. I see everything. I’m a pigeon.',
+  'Rent’s too high, but the stakes are higher',
+  'Brooklyn’s most unbothered pigeon, hosting',
 ];
-const RIGHT_LINE = 'It was all a dream';
-const WRONG_LINE = "If you don't know, now you know";
+const RIGHT_LINES = [
+  'Coo-rect! Main character energy ✨',
+  'Coo-rect! Somebody actually reads the group chat',
+  'Coo-rect! Crumbs for you 🍞',
+  'Coo-rect! Smarter than the Midtown salad strategy 🥗',
+  'Coo-rect! Someone get this person a rent-stabilized lease',
+];
+const RIGHT_LINE = 'Coo-rect!';
+const WRONG_LINES = [
+  'Coo coo… not it. Take the G train home 🚇',
+  'Wrong, but say it with confidence and nobody in Brooklyn will notice',
+  'Not quite. Fuhgeddaboudit, next one!',
+  'Oof. Even the rat boy knew that one 🐀',
+  'Nope. I’ve seen tourists do better in Times Square',
+];
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 const $ = (sel, root = document) => root.querySelector(sel);

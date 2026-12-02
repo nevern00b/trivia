@@ -1,4 +1,4 @@
-// Ho Ho Ho's In This House: live party trivia.
+// Deck the Stoops: live Brooklyn holiday party trivia.
 // One small Node server. Game state lives in memory; the host's browser keeps a backup.
 const express = require('express');
 const http = require('http');
@@ -484,7 +484,7 @@ io.on('connection', (socket) => {
 server.listen(PORT, () => {
   const lan = lanAddresses()[0];
   console.log('');
-  console.log("  THERE'S SOME HO HO HO'S IN THIS HOUSE");
+  console.log('  DECK THE STOOPS: BROOKLYN HOLIDAY TRIVIA');
   console.log('  ------------------------------------');
   console.log(`  Your host page:   http://localhost:${PORT}/host`);
   console.log(`  Host PIN:         ${HOST_PIN}`);

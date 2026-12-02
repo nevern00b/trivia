@@ -1,4 +1,4 @@
-# Ho Ho Ho's In This House
+# Deck the Stoops
 
 Brooklyn Christmas party trivia. Guests join from their phones, you run the show from the host page.
 
