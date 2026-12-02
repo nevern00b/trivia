@@ -90,7 +90,7 @@ document.addEventListener('DOMContentLoaded', () => document.body.prepend(el('di
 // The MC with a speech bubble. size: '', 'small' or 'big'.
 function mcSays(text, size = '') {
   return el('div', { class: 'mc-row' },
-    el('img', { class: 'mc ' + size, src: '/mc.svg', alt: 'MC Big Poppa Claus' }),
+    el('img', { class: 'mc ' + size, src: '/mc.svg', alt: 'MC Pigeon' }),
     el('div', { class: 'bubble' }, text));
 }
 
