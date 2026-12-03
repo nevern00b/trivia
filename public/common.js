@@ -15,13 +15,18 @@ const RIGHT_LINES = [
   'Coo-rect! Look at you go',
 ];
 const RIGHT_LINE = 'Coo-rect!';
+// Each joke unlocks only after the question it references has been played (see JOKE_WORDS in server.js).
 const WRONG_LINES = [
-  'Coo coo… not it. Take the G train home 🚇',
-  'Wrong, but say it with confidence and nobody in Brooklyn will notice',
-  'Not quite. Fuhgeddaboudit, next one!',
-  'Oof. Even the rat boy knew that one 🐀',
-  'Nope. I’ve seen tourists do better in Times Square',
+  { text: 'Oof. Even the rat boy knew that one 🐀', after: 'rat boy' },
+  { text: 'Wrong. Kelly Clarkson is drafting a tweet about you', after: 'clarkson' },
+  { text: 'Not it. Your Gramercy Park key has been revoked 🔑', after: 'gramercy' },
 ];
+// Used until one of the jokes above is unlocked.
+const WRONG_FALLBACK = 'Oof. Not it 🐀';
+function wrongLine(unlocked) {
+  const ok = WRONG_LINES.filter((l) => (unlocked || []).includes(l.after));
+  return ok.length ? pick(ok).text : WRONG_FALLBACK;
+}
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 const $ = (sel, root = document) => root.querySelector(sel);

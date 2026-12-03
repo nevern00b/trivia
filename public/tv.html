@@ -65,6 +65,7 @@
   <script src="/common.js"></script>
   <script>
     const socket = io();
+    socket.on('reload', () => location.reload());
     function showJoin(u) {
       $('#qr').src = '/qr.svg?u=' + encodeURIComponent(u);
       $('#url').textContent = u.replace(/^https?:\/\//, '');

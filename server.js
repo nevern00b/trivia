@@ -218,6 +218,17 @@ function msLeft() {
   return game.phase === 'question' ? Math.max(0, game.endsAt - Date.now()) : 0;
 }
 
+// Some wrong-answer jokes mention real answers. A joke only unlocks once a question
+// containing its keyword has been played, so it can never spoil a question still to come.
+const JOKE_WORDS = ['clarkson', 'gramercy', 'rat boy'];
+function unlockedWords() {
+  const played = [];
+  rounds.forEach((r, ri) => r.questions.forEach((q, qi) => {
+    if (game.played[key(ri, qi)] && (game.phase !== 'question' || ri !== game.r || qi !== game.q)) played.push((q.q + ' ' + q.a).toLowerCase());
+  }));
+  return JOKE_WORDS.filter((w) => played.some((t) => t.includes(w)));
+}
+
 function publicState(playerId) {
   const qObj = currentQ();
   const showQ = ['question', 'closed', 'reveal'].includes(game.phase) && qObj;
@@ -244,6 +255,7 @@ function publicState(playerId) {
     playerCount: Object.keys(game.players).length,
     leaderboard: board ? board.map(({ name, score, rank }) => ({ name, score, rank })) : null,
     boardTitle: game.boardTitle,
+    unlocked: unlockedWords(),
   };
   if (playerId && game.players[playerId]) {
     const mine = (game.answers[k] || {})[playerId];
@@ -446,6 +458,10 @@ io.on('connection', (socket) => {
     const players = game.players;
     game = freshGame();
     game.players = players;
+  }));
+  socket.on('host:unstick', hostOnly(() => {
+    // Reload every guest and TV screen. They reconnect as themselves and get the current state.
+    for (const s of io.sockets.sockets.values()) if (s.data.role !== 'host') s.emit('reload');
   }));
   socket.on('host:newGame', hostOnly(() => {
     clearTimeout(timer);

@@ -45,6 +45,10 @@
     .qrow input { font-size: 15px; padding: 10px; }
     .qrow.extra { margin-top: -4px; margin-bottom: 14px; } .qrow.extra input { font-size: 13px; padding: 7px 10px; background: var(--soft); }
     @media (max-width: 640px) { .qrow { grid-template-columns: 22px 1fr 36px; } .qrow .a { grid-column: 2; } }
+    .resetopts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .resetopts p { font-size: 13px; margin: 8px 0 0; }
+    @media (max-width: 700px) { .resetopts { grid-template-columns: 1fr; } }
+    #resetToggle { background: rgba(255,255,255,.15); }
     .banner { background: rgba(246,196,83,.15); border: 2px solid var(--gold); border-radius: 14px; padding: 14px; margin: 12px 0; }
     #timerHost { transform: scale(.8); margin: -8px auto 0; }
   </style>
@@ -76,6 +80,7 @@
         <div class="tabs">
           <button class="on" data-tab="game">Run the game</button>
           <button data-tab="questions">Questions</button>
+          <button id="resetToggle" title="Fix or restart the game">🔄 Reset</button>
         </div>
       </div>
       </div>
@@ -89,6 +94,16 @@
             <a class="btn small ghost" id="tvLink" target="_blank" style="padding:8px 12px;font-size:14px;color:var(--ink);border:1px solid var(--line);background:transparent;box-shadow:none">Open TV screen</a>
           </div>
         </div>
+      </div>
+    </div>
+
+    <div id="resetPanel" class="card hidden" style="margin-top:16px">
+      <div class="row"><h3 style="font-size:20px">Something stuck? Reset here</h3><span class="grow"></span><button class="small ghost" id="resetClose">Close</button></div>
+      <p class="muted" style="font-size:14px;margin:6px 0 12px">Each button needs two taps, so nobody resets by accident.</p>
+      <div class="resetopts">
+        <div><button class="small" id="unstick">Unstick screens</button><p class="muted">Reloads every guest's phone and the TV. Players, scores and the current question stay as they are. Try this first.</p></div>
+        <div><button class="small ghost" id="resetScores">Reset scores</button><p class="muted">Scores go back to 0 and every question can be played again. Everyone stays joined.</p></div>
+        <div><button class="small red" id="newGame">New game</button><p class="muted">Clears everything. Guests go back to the name screen and join again.</p></div>
       </div>
     </div>
 
@@ -126,14 +141,6 @@
           <h3 style="font-size:18px;margin-bottom:6px">All questions</h3>
           <p class="muted" style="font-size:13px;margin:0 0 6px">Release any question out of order with ▶.</p>
           <div id="qlist"></div>
-        </div>
-        <div class="card">
-          <h3 style="font-size:18px;margin-bottom:10px">Start over</h3>
-          <div class="row">
-            <button class="small ghost" id="resetScores">Reset scores, keep players</button>
-            <button class="small red" id="newGame">New game, everyone rejoins</button>
-          </div>
-          <p class="muted" style="font-size:13px">Click a button twice to confirm.</p>
         </div>
       </div>
     </section>
@@ -213,8 +220,8 @@
     const send = (ev, payload) => new Promise((resolve) => socket.emit(ev, payload || {}, (res) => { if (res && !res.ok) toast(res.error); resolve(res); }));
 
     // ---------- tabs ----------
-    document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
-      document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.tabs button[data-tab]').forEach((b) => b.onclick = () => {
+      document.querySelectorAll('.tabs button[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
       $('#tab-game').classList.toggle('hidden', b.dataset.tab !== 'game');
       $('#tab-questions').classList.toggle('hidden', b.dataset.tab !== 'questions');
     });
@@ -228,8 +235,11 @@
         armed = setTimeout(() => { armed = null; btn.textContent = label; }, 3000);
       };
     }
-    confirmBtn($('#resetScores'), () => send('host:resetScores'));
-    confirmBtn($('#newGame'), () => { store.del('ho3.snapshot'); send('host:newGame'); });
+    confirmBtn($('#resetScores'), () => send('host:resetScores').then((r) => r && r.ok && toast('Scores reset')));
+    confirmBtn($('#newGame'), () => { store.del('ho3.snapshot'); send('host:newGame').then((r) => r && r.ok && toast('New game started')); });
+    confirmBtn($('#unstick'), () => send('host:unstick').then((r) => r && r.ok && toast('Reloaded everyone’s screens')));
+    $('#resetToggle').onclick = () => $('#resetPanel').classList.toggle('hidden');
+    $('#resetClose').onclick = () => $('#resetPanel').classList.add('hidden');
 
     // ---------- state ----------
     socket.on('host:state', (st) => {
