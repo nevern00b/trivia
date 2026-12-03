@@ -215,7 +215,7 @@
         $('#bonusLabel').textContent = '🎁 Bonus point: ' + (st.bonusQ || '');
         $('#lockBtn').classList.toggle('hidden', isChoice && !st.bonusQ);
         $('#answer').disabled = st.msLeft <= 0; $('#bonus').disabled = st.msLeft <= 0; $('#lockBtn').disabled = st.msLeft <= 0;
-        timer.set(st.msLeft, st.seconds);
+        if (st.paused) timer.freeze(st.msLeft, st.seconds); else timer.set(st.msLeft, st.seconds);
         if (wasHidden && !isChoice) setTimeout(() => $('#answer').focus(), 50);
       } else if (st.phase === 'closed' || st.phase === 'reveal') {
         // Time ran out before they pressed the button: send what they typed (server allows a short grace).

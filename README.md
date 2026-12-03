@@ -11,7 +11,7 @@ Brooklyn Christmas party trivia. Guests join from their phones, you run the show
 ## How a game goes
 
 1. Open the **host** page and type your PIN. Guests scan the QR code (or open the link) and type their name.
-2. Press **Release first question**. Everyone's phone shows it with a 20-second countdown.
+2. Press **Release first question**. Everyone's phone shows it with a 45-second countdown. You can pause it or add 15 seconds if people need more time.
 3. Answers come in on your screen and are checked automatically (small typos are forgiven). Tap ✓ or ✗ to overrule.
 4. Press **Reveal answer to everyone**, then **Release next question**.
 5. After the last question of a round you get **Show leaderboard**. After round 3, **Show final results**.
@@ -73,4 +73,4 @@ Open the host page 5 minutes before the game. While the game is running, the pag
 ## Settings (optional)
 
 - Host PIN: first line of `host-pin.txt`, or the `HOST_PIN` setting online. Default is `brooklyn`.
-- `QUESTION_SECONDS`: countdown length. Default `20`.
+- `QUESTION_SECONDS`: countdown length. Default `45`. The host can also pause the timer or add 15 seconds during a question.

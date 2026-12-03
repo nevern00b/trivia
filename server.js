@@ -30,7 +30,7 @@ function lanAddresses() {
   }
   return out.sort((x, y) => y.score - x.score).map((x) => x.address);
 }
-const SECONDS = Number(process.env.QUESTION_SECONDS || 20);
+const SECONDS = Number(process.env.QUESTION_SECONDS || 45);
 const GRACE_MS = 1500; // late answers still count if they arrive within this window
 const QUESTIONS_FILE = path.join(__dirname, 'questions.json');
 const SAVED_FILE = path.join(__dirname, 'data', 'questions.saved.json');
@@ -198,15 +198,18 @@ const key = (r, q) => `${r}-${q}`;
 const currentQ = () => (rounds[game.r] && rounds[game.r].questions[game.q]) || null;
 const online = new Map(); // playerId -> count of open sockets
 
-function scores() {
+// skipKey: leave out a question whose answer hasn't been revealed yet, so guests can't tell early
+function scores(skipKey) {
   const s = {};
   for (const id of Object.keys(game.players)) s[id] = 0;
-  for (const k of Object.keys(game.answers))
+  for (const k of Object.keys(game.answers)) {
+    if (k === skipKey) continue;
     for (const [pid, a] of Object.entries(game.answers[k])) if (pid in s) s[pid] += ptsOf(a);
+  }
   return s;
 }
-function leaderboard() {
-  const s = scores();
+function leaderboard(skipKey) {
+  const s = scores(skipKey);
   const rows = Object.values(game.players)
     .map((p) => ({ id: p.id, name: p.name, score: s[p.id] || 0 }))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
@@ -215,7 +218,9 @@ function leaderboard() {
   return rows;
 }
 function msLeft() {
-  return game.phase === 'question' ? Math.max(0, game.endsAt - Date.now()) : 0;
+  if (game.phase !== 'question') return 0;
+  if (game.paused) return game.pausedLeft;
+  return Math.max(0, game.endsAt - Date.now());
 }
 
 // Some wrong-answer jokes mention real answers. A joke only unlocks once a question
@@ -237,6 +242,7 @@ function publicState(playerId) {
   const st = {
     phase: game.phase,
     seconds: SECONDS,
+    paused: game.phase === 'question' && !!game.paused,
     msLeft: msLeft(),
     roundIndex: game.r,
     roundCount: rounds.length,
@@ -259,7 +265,8 @@ function publicState(playerId) {
   };
   if (playerId && game.players[playerId]) {
     const mine = (game.answers[k] || {})[playerId];
-    const lb = leaderboard();
+    const hidden = game.phase === 'question' || game.phase === 'closed' ? k : null;
+    const lb = leaderboard(hidden);
     const me = lb.find((x) => x.id === playerId);
     st.me = { name: game.players[playerId].name, score: me ? me.score : 0, rank: me ? me.rank : null, of: lb.length };
     st.myAnswer = showQ && mine ? mine.text : null;
@@ -338,6 +345,7 @@ function broadcast() {
 function closeQuestion() {
   clearTimeout(timer);
   timer = null;
+  game.paused = false;
   if (game.phase === 'question') {
     game.phase = 'closed';
     broadcast();
@@ -415,11 +423,32 @@ io.on('connection', (socket) => {
     game.q = q;
     game.phase = 'question';
     game.endsAt = Date.now() + SECONDS * 1000;
+    game.paused = false;
     game.played[key(r, q)] = true;
     game.answers[key(r, q)] = game.answers[key(r, q)] || {};
     timer = setTimeout(closeQuestion, SECONDS * 1000);
   }));
   socket.on('host:close', hostOnly(() => closeQuestion()));
+  socket.on('host:pause', hostOnly(() => {
+    if (game.phase !== 'question' || game.paused) return;
+    clearTimeout(timer);
+    game.pausedLeft = Math.max(0, game.endsAt - Date.now());
+    game.paused = true;
+  }));
+  socket.on('host:resume', hostOnly(() => {
+    if (game.phase !== 'question' || !game.paused) return;
+    game.paused = false;
+    game.endsAt = Date.now() + game.pausedLeft;
+    timer = setTimeout(closeQuestion, game.pausedLeft);
+  }));
+  socket.on('host:addTime', hostOnly(({ seconds }) => {
+    if (game.phase !== 'question') return;
+    const add = Math.min(120, Math.max(5, Number(seconds) || 15)) * 1000;
+    if (game.paused) { game.pausedLeft += add; return; }
+    clearTimeout(timer);
+    game.endsAt += add;
+    timer = setTimeout(closeQuestion, game.endsAt - Date.now());
+  }));
   socket.on('host:reveal', hostOnly(() => {
     closeQuestion();
     if (currentQ()) game.phase = 'reveal';

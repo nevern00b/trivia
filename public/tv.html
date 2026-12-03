@@ -91,7 +91,7 @@
         $('#tvChoices').replaceChildren(...(st.choices || []).map((c, i) => el('div', { class: 'tvchoice' }, `${'ABCDEF'[i]}. ${c}`)));
         $('#tvBonus').textContent = st.bonusQ && st.phase !== 'reveal' ? `🎁 Bonus point: ${st.bonusQ}` : '';
         $('#tvTimer').classList.toggle('hidden', st.phase !== 'question');
-        if (st.phase === 'question') timer.set(st.msLeft, st.seconds); else timer.stop();
+        if (st.phase === 'question') { if (st.paused) timer.freeze(st.msLeft, st.seconds); else timer.set(st.msLeft, st.seconds); } else timer.stop();
         $('#status').textContent = st.phase === 'question' ? `${st.answeredCount} of ${st.playerCount} locked in` : st.phase === 'closed' ? "Time's up! Pencils down." : '';
         $('#reveal').classList.toggle('hidden', st.phase !== 'reveal');
         $('#a').textContent = (st.answer || '') + (st.bonusAnswer ? ` · Bonus: ${st.bonusAnswer}` : '');

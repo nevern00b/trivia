@@ -288,14 +288,19 @@
       $('#nowA').textContent = curQ ? describeAnswer(curQ) : '';
       const live = st.phase === 'question';
       $('#timerHost').classList.toggle('hidden', !live);
-      if (live) timer.set(st.msLeft, st.seconds); else timer.stop();
+      if (live) { if (st.paused) timer.freeze(st.msLeft, st.seconds); else timer.set(st.msLeft, st.seconds); } else timer.stop();
       $('#answered').textContent = curQ ? `${st.currentAnswers.filter((a) => a.text != null).length}/${st.players.length} answered` : '';
 
       // controls
       const c = $('#controls'); c.replaceChildren();
       const nq = nextQuestion();
       const btn = (text, cls, fn) => c.append(el('button', { class: cls, onclick: fn }, text));
-      if (live) btn('End timer now', 'red', () => send('host:close'));
+      if (live) {
+        if (st.paused) btn('▶ Resume timer', 'green', () => send('host:resume'));
+        else btn('⏸ Pause timer', '', () => send('host:pause'));
+        btn('+15 seconds', 'ghost', () => send('host:addTime', { seconds: 15 }));
+        btn('End timer now', 'red', () => send('host:close'));
+      }
       if (st.phase === 'closed') btn('Reveal answer to everyone', '', () => send('host:reveal'));
       if (!live && st.phase !== 'closed') {
         if (st.phase === 'reveal' && roundDone()) {

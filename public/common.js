@@ -66,16 +66,33 @@ function makeTimer(root) {
     if (left > 0) raf = requestAnimationFrame(tick);
     else if (!fired) { fired = true; onZero && onZero(); }
   }
+  const label = document.createElement('div');
+  label.className = 'paused-label';
+  label.textContent = '⏸ Paused';
+  root.append(label);
   return {
+    // frozen countdown while the host has paused it
+    freeze(msLeft, seconds) {
+      cancelAnimationFrame(raf);
+      total = Math.max(seconds || 20, msLeft / 1000);
+      endAt = Date.now() + msLeft;
+      fired = false;
+      root.classList.add('paused');
+      root.classList.remove('low');
+      num.textContent = Math.ceil(msLeft / 1000);
+      arc.style.strokeDashoffset = String(C * (1 - msLeft / (total * 1000)));
+    },
     set(msLeft, seconds) {
       cancelAnimationFrame(raf);
-      total = seconds || 20;
+      const wasFrozen = root.classList.contains('paused');
+      root.classList.remove('paused');
+      total = Math.max(seconds || 20, msLeft / 1000);
       const next = Date.now() + msLeft;
-      if (Math.abs(next - endAt) > 400) endAt = next; // ignore tiny network jitter
+      if (Math.abs(next - endAt) > 400 || wasFrozen) endAt = next; // ignore tiny network jitter
       fired = msLeft <= 0 ? fired : false;
       tick();
     },
-    stop() { cancelAnimationFrame(raf); },
+    stop() { cancelAnimationFrame(raf); root.classList.remove('paused'); },
     onZero(fn) { onZero = fn; },
   };
 }
