@@ -8,11 +8,11 @@ const TAGLINES = [
   'Brooklyn’s most unbothered pigeon, hosting',
 ];
 const RIGHT_LINES = [
-  'Coo-rect! Main character energy ✨',
-  'Coo-rect! Somebody actually reads the group chat',
+  'Coo-rect!',
+  'Coo-rect! 🎉',
+  'Coo-rect! Nailed it',
   'Coo-rect! Crumbs for you 🍞',
-  'Coo-rect! Smarter than the Midtown salad strategy 🥗',
-  'Coo-rect! Someone get this person a rent-stabilized lease',
+  'Coo-rect! Look at you go',
 ];
 const RIGHT_LINE = 'Coo-rect!';
 const WRONG_LINES = [

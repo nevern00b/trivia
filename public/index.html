@@ -237,7 +237,7 @@
             const got = pts + bp;
             let line;
             if (pts >= max) line = '✨ ' + pick(RIGHT_LINES);
-            else if (pts > 0) line = `✨ Coo-rect-ish! ${pts} of ${max}. Respectable, like a walk-up with laundry.`;
+            else if (pts > 0) line = `✨ Coo-rect-ish! ${pts} of ${max}`;
             else line = pick(WRONG_LINES);
             if (bp) line += pts ? ' Plus the bonus! 🎁' : ' …but you got the bonus! 🎁';
             const good = got > 0;
