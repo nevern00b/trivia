@@ -107,6 +107,8 @@
       </div>
     </div>
 
+    <div id="demoBanner" class="banner hidden"><strong>Demo mode.</strong> You can run a game, but question edits won't be saved.</div>
+
     <div id="restoreBanner" class="banner hidden">
       <strong>Looks like the server restarted.</strong> This browser saved the game in progress
       (<span id="restoreInfo"></span>). Restore it?
@@ -205,11 +207,15 @@
     $('#copyLink').onclick = () => navigator.clipboard.writeText(joinUrl).then(() => toast('Link copied'), () => toast(joinUrl));
 
     // ---------- auth ----------
+    let demoMode = false;
     function auth(pin) {
       socket.emit('host:auth', { pin }, (res) => {
         if (!res.ok) { $('#pinErr').textContent = res.error; authed = false; $('#gate').classList.remove('hidden'); $('#app').classList.add('hidden'); return; }
         store.set('ho3.pin', pin);
         authed = true;
+        demoMode = !!res.demo;
+        $('#demoBanner').classList.toggle('hidden', !demoMode);
+        $('#saveQ').classList.toggle('hidden', demoMode);
         $('#gate').classList.add('hidden'); $('#app').classList.remove('hidden');
       });
     }
@@ -252,6 +258,7 @@
     });
 
     function onFirstState(st) {
+      if (demoMode) return;
       const localQ = store.get('ho3.questions');
       if (localQ && localQ.savedAt > (st.questionsSavedAt || 0) && Array.isArray(localQ.rounds)) {
         send('host:saveQuestions', localQ).then((r) => r && r.ok && toast('Put your saved questions back on the server'));
