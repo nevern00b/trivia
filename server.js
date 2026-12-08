@@ -15,6 +15,9 @@ function readPinFile() {
   try { return fs.readFileSync(path.join(__dirname, 'host-pin.txt'), 'utf8').split(/\r?\n/)[0].trim(); } catch (_) { return ''; }
 }
 const HOST_PIN = String(process.env.HOST_PIN || readPinFile() || 'brooklyn');
+// Optional DEMO_PIN: lets someone run a game but not save, replace or restore questions.
+// Leave it unset to turn demo access off.
+const DEMO_PIN = String(process.env.DEMO_PIN || '').trim();
 
 // Wi-Fi / home-network addresses of this computer, best guess first.
 function lanAddresses() {
@@ -399,9 +402,12 @@ io.on('connection', (socket) => {
   // ----- host -----
   socket.on('host:auth', ({ pin } = {}, ack) => {
     const reply = typeof ack === 'function' ? ack : () => {};
-    if (String(pin || '') !== HOST_PIN) return reply({ ok: false, error: 'Wrong PIN.' });
+    const given = String(pin || '');
+    const demo = given !== HOST_PIN && !!DEMO_PIN && given === DEMO_PIN;
+    if (given !== HOST_PIN && !demo) return reply({ ok: false, error: 'Wrong PIN.' });
     socket.data.role = 'host';
-    reply({ ok: true });
+    socket.data.demo = demo;
+    reply({ ok: true, demo });
     socket.emit('host:state', hostState());
   });
 
@@ -498,7 +504,9 @@ io.on('connection', (socket) => {
     for (const s of io.sockets.sockets.values())
       if (s.data.role === 'player') { s.emit('kicked'); s.data.role = null; s.data.playerId = null; }
   }));
+  const notInDemo = (what) => { if (socket.data.demo) throw new Error(`Demo mode: ${what} is turned off.`); };
   socket.on('host:saveQuestions', hostOnly(({ rounds: incoming, savedAt }) => {
+    notInDemo('saving questions');
     const clean = cleanRounds(incoming);
     if (!clean || !clean.length) throw new Error('Need at least one round.');
     rounds = clean;
@@ -510,6 +518,7 @@ io.on('connection', (socket) => {
     } catch (_) {}
   }));
   socket.on('host:restore', hostOnly(({ snapshot }) => {
+    notInDemo('restoring a game');
     // The server restarted mid-party: put the host's saved copy back.
     const g = snapshot && snapshot.game;
     if (!g || typeof g !== 'object' || typeof g.players !== 'object') throw new Error('Nothing to restore.');
@@ -533,6 +542,7 @@ server.listen(PORT, () => {
   console.log('  ------------------------------------');
   console.log(`  Your host page:   http://localhost:${PORT}/host`);
   console.log(`  Host PIN:         ${HOST_PIN}`);
+  if (DEMO_PIN) console.log(`  Demo PIN:         ${DEMO_PIN} (can run a game, can't change questions)`);
   console.log(`  Guests join at:   ${lan ? `http://${lan}:${PORT}/` : '(connect this computer to Wi-Fi, then restart)'}`);
   console.log('  Keep this window open during the party. Close it to stop the game.');
   console.log('');

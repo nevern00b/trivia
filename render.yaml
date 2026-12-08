@@ -8,3 +8,5 @@ services:
     envVars:
       - key: HOST_PIN
         sync: false
+      - key: DEMO_PIN
+        sync: false
